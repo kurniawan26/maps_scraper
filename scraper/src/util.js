@@ -1,3 +1,4 @@
+import { BlockList, isIP } from 'node:net';
 
 export class ScrapeError extends Error {
   constructor(message, { status = 502, code = 'scrape_failed' } = {}) {
@@ -311,45 +312,56 @@ export function isIpLiteral(host) {
   return /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(':');
 }
 
-function ipv4Blocked([a, b, c, d]) {
-  if (a === 0) return true;
-  if (a === 10) return true;
-  if (a === 127) return true;
-  if (a === 169 && b === 254) return true;
-  if (a === 172 && b >= 16 && b <= 31) return true;
-  if (a === 192 && b === 168) return true;
-  if (a === 100 && b >= 64 && b <= 127) return true;
-  if (a === 192 && b === 0 && c === 0) return true;
-  if (a === 192 && b === 0 && c === 2) return true;
-  if (a === 198 && (b === 18 || b === 19)) return true;
-  if (a === 198 && b === 51 && c === 100) return true;
-  if (a === 203 && b === 0 && c === 113) return true;
-  if (a >= 224) return true;
-  void d;
-  return false;
+const BLOCKED_RANGES = [
+  ['0.0.0.0', 8, 'ipv4'],
+  ['10.0.0.0', 8, 'ipv4'],
+  ['100.64.0.0', 10, 'ipv4'],
+  ['127.0.0.0', 8, 'ipv4'],
+  ['169.254.0.0', 16, 'ipv4'],
+  ['172.16.0.0', 12, 'ipv4'],
+  ['192.0.0.0', 24, 'ipv4'],
+  ['192.0.2.0', 24, 'ipv4'],
+  ['192.88.99.0', 24, 'ipv4'],
+  ['192.168.0.0', 16, 'ipv4'],
+  ['198.18.0.0', 15, 'ipv4'],
+  ['198.51.100.0', 24, 'ipv4'],
+  ['203.0.113.0', 24, 'ipv4'],
+  ['224.0.0.0', 3, 'ipv4'],
+  ['::', 96, 'ipv6'],
+  ['::ffff:0:0', 96, 'ipv6'],
+  ['64:ff9b::', 96, 'ipv6'],
+  ['64:ff9b:1::', 48, 'ipv6'],
+  ['100::', 64, 'ipv6'],
+  ['2001::', 32, 'ipv6'],
+  ['2001:db8::', 32, 'ipv6'],
+  ['2002::', 16, 'ipv6'],
+  ['fc00::', 7, 'ipv6'],
+  ['fe80::', 10, 'ipv6'],
+  ['fec0::', 10, 'ipv6'],
+  ['ff00::', 8, 'ipv6']
+];
+
+const BLOCKED = { ipv4: new BlockList(), ipv6: new BlockList() };
+for (const [network, prefix, family] of BLOCKED_RANGES) {
+  BLOCKED[family].addSubnet(network, prefix, family);
+}
+
+function bareAddress(address) {
+  const trimmed = address.trim().toLowerCase();
+  const unbracketed = trimmed.startsWith('[') && trimmed.endsWith(']') ? trimmed.slice(1, -1) : trimmed;
+  return unbracketed.replace(/%.*$/, '');
 }
 
 export function isBlockedAddress(address) {
   if (typeof address !== 'string') return true;
 
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(address)) {
-    const parts = address.split('.').map(Number);
-    if (parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return true;
-    return ipv4Blocked(parts);
-  }
+  const bare = bareAddress(address);
+  const version = isIP(bare);
 
-  const lower = address.toLowerCase().replace(/%.*$/, '');
+  if (version === 4) return BLOCKED.ipv4.check(bare, 'ipv4');
+  if (version === 6) return BLOCKED.ipv6.check(bare, 'ipv6') || BLOCKED.ipv4.check(bare, 'ipv6');
 
-  if (lower === '::' || lower === '::1') return true;
-
-  const mapped = lower.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
-  if (mapped) return isBlockedAddress(mapped[1]);
-
-  if (/^(fc|fd)[0-9a-f]{2}:/.test(lower)) return true;
-  if (/^fe[89ab][0-9a-f]:/.test(lower)) return true;
-  if (/^ff[0-9a-f]{2}:/.test(lower)) return true;
-
-  return false;
+  return true;
 }
 
 const MARKETPLACE_PLATFORMS = [
