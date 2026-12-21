@@ -5,8 +5,18 @@ defmodule MapsScraperWeb.Router do
     plug :accepts, ["json"]
   end
 
+  pipeline :authenticated do
+    plug MapsScraperWeb.Plugs.ApiKey
+  end
+
   scope "/api", MapsScraperWeb do
     pipe_through :api
+
+    get "/health", PlaceController, :health
+  end
+
+  scope "/api", MapsScraperWeb do
+    pipe_through [:api, :authenticated]
 
     get "/places", PlaceController, :index
     post "/places", PlaceController, :index
@@ -28,7 +38,5 @@ defmodule MapsScraperWeb.Router do
     post "/validations", ValidationController, :create
     get "/validations", ValidationController, :index
     get "/validations/:id", ValidationController, :show
-
-    get "/health", PlaceController, :health
   end
 end
