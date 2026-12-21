@@ -133,6 +133,31 @@ if validation_overrides != [] do
   config :maps_scraper, :validation, validation_overrides
 end
 
+api_keys =
+  System.get_env("API_KEYS", "")
+  |> String.split(",", trim: true)
+  |> Enum.map(&String.trim/1)
+  |> Enum.reject(&(&1 == ""))
+
+if short = Enum.find(api_keys, &(byte_size(&1) < 32)) do
+  raise "API_KEYS: setiap kunci minimal 32 karakter, dapat kunci sepanjang #{byte_size(short)}"
+end
+
+if api_keys != [] do
+  config :maps_scraper, :api_auth, keys: api_keys
+end
+
+if config_env() == :prod do
+  if api_keys == [] do
+    raise """
+    environment variable API_KEYS is missing.
+    Isi minimal satu kunci (pisahkan dengan koma), misalnya: openssl rand -hex 32
+    """
+  end
+
+  config :maps_scraper, :api_auth, keys: api_keys, required: true
+end
+
 if System.get_env("PHX_SERVER") do
   config :maps_scraper, MapsScraperWeb.Endpoint, server: true
 end

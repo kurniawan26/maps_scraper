@@ -35,6 +35,8 @@ config :maps_scraper, :apify,
 
 config :maps_scraper, :website, timeout: 45_000
 
+config :maps_scraper, :api_auth, keys: [], required: false
+
 config :maps_scraper, Oban,
   engine: Oban.Engines.Lite,
   repo: MapsScraper.Repo,
