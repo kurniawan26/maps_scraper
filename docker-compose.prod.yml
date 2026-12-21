@@ -83,6 +83,7 @@ services:
       TZ: "${TZ:-Asia/Jakarta}"
 
       SECRET_KEY_BASE: "${SECRET_KEY_BASE:?SECRET_KEY_BASE belum diisi - jalankan: mix phx.gen.secret}"
+      API_KEYS: "${API_KEYS:?API_KEYS belum diisi - jalankan: openssl rand -hex 32}"
       PHX_HOST: "${PHX_HOST:?PHX_HOST belum diisi - isi domain publik yang dipakai reverse proxy}"
       SSL_EXCLUDE_HOSTS: "${SSL_EXCLUDE_HOSTS:-}"
 

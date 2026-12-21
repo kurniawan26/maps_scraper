@@ -56,6 +56,26 @@ set -a && source .env && set +a && mix phx.server
 
 Seluruh variabel beserta penjelasannya ada di `.env.example`.
 
+### Autentikasi
+
+Semua endpoint `/api` kecuali `/api/health` mewajibkan API key, dikirim lewat
+header `x-api-key: <kunci>` atau `authorization: Bearer <kunci>`. Tanpa kunci
+yang sah, jawabannya `401` dengan kode `unauthorized`.
+
+| Variabel | Default | Keterangan |
+| -------- | ------- | ---------- |
+| `API_KEYS` | — | Daftar kunci dipisah koma, masing-masing minimal 32 karakter. **Wajib di produksi** — aplikasi menolak start tanpanya |
+
+```bash
+openssl rand -hex 32           # buat satu kunci
+curl -H "x-api-key: $API_KEY" "http://localhost:4000/api/places?query=Monas"
+```
+
+Lebih dari satu kunci dipakai untuk rotasi: tambahkan kunci baru, pindahkan
+klien, lalu hapus kunci lama. Di `mix phx.server` (dev) autentikasi mati selama
+`API_KEYS` kosong; contoh `curl` di dokumen ini ditulis tanpa header demi
+ringkas, tambahkan header di atas bila kunci aktif.
+
 ### Endpoint
 
 | Method | Path | Keterangan |
@@ -1388,6 +1408,9 @@ internal lain, perbarui daftar itu — kalau tidak gejalanya persis seperti di a
 Antarmuka n8n ada di `http://localhost:5678`. Alur kerja, kredensial, dan riwayat
 eksekusinya disimpan di volume bernama `n8n_data`, jadi selamat dari
 `docker compose down` — hanya `down -v` yang menghapusnya.
+
+Setiap node HTTP Request ke API ini perlu header `x-api-key` — simpan kuncinya
+sebagai kredensial *Header Auth* n8n, jangan ditulis langsung di node.
 
 Untuk memanggil endpoint massal dari n8n, ingat pola dua langkahnya: node HTTP
 Request pertama `POST /api/validations` (membalas `202` + `job_id`), lalu node

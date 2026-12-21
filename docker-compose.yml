@@ -54,6 +54,7 @@ services:
       SUBJECT_MAX_CONCURRENCY: "${SUBJECT_MAX_CONCURRENCY:-4}"
       DATABASE_PATH: "/app/data/maps_scraper.db"
       SECRET_KEY_BASE: "${SECRET_KEY_BASE:?SECRET_KEY_BASE belum diisi - jalankan: mix phx.gen.secret}"
+      API_KEYS: "${API_KEYS:?API_KEYS belum diisi - jalankan: openssl rand -hex 32}"
       PHX_HOST: "${PHX_HOST:-localhost}"
       TZ: "${TZ:-Asia/Jakarta}"
       VALIDATION_CONCURRENCY: "${VALIDATION_CONCURRENCY:-3}"
